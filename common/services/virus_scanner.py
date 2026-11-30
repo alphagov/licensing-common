@@ -4,9 +4,9 @@ from enum import StrEnum
 
 import clamd
 
-
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+
 
 class ScanResult(StrEnum):
     CLEAN = "OK"
