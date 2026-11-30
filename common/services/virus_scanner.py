@@ -1,8 +1,12 @@
+import logging
 import os
 from enum import StrEnum
 
 import clamd
 
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 class ScanResult(StrEnum):
     CLEAN = "OK"
@@ -20,11 +24,15 @@ class VirusScanner:
     def scan_file(self, stream):
         try:
             if not self.is_available:
+                logger.error("Virus Scanner not available")
                 raise VirusScannerUnavailableError("Unable to connect to Virus Scanner")
 
+            logger.info("Starting scan")
             result = self.connection.instream(stream)["stream"]
             if ScanResult.CLEAN in result:
                 return ScanResult.CLEAN
+
+            logger.error("Virus found")
             return ScanResult.INFECTED
         except clamd.BufferTooLongError as e:
             raise FileTooLargeException("File is too large to virus scan") from e
