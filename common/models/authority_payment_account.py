@@ -35,7 +35,7 @@ class AuthorityPaymentAccount(models.Model):
     merchant_id = models.CharField(db_column="merchantId", max_length=255)
     provider_shared_secret = models.CharField(db_column="providerSharedSecret", max_length=255)
     provider_shared_post_salt = models.CharField(db_column="providerSharedPostSalt", max_length=255, blank=True)
-    civica_payment_form_url = models.CharField(db_column="paymentUrl", max_length=255, blank=True)
+    payment_form_url = models.CharField(db_column="paymentUrl", max_length=255, blank=True)
     civica_payment_verify_url = models.CharField(db_column="paymentVerifyUrl", max_length=255, blank=True)
     use_icon_security = models.BooleanField(db_column="useIconSecurity", default=False, blank=True)
     icon_security_auth_username = models.CharField(db_column="paymentUserName", max_length=255, blank=True)
