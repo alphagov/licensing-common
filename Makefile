@@ -6,7 +6,7 @@ sync:
 	uv sync --active
 
 docker-compose:
-	mise exec -- docker compose up -d
+	mise exec -- docker compose -f compose.dev.yaml up -d
 # =======================================================================
 # TESTING
 # =======================================================================
