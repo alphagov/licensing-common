@@ -14,6 +14,7 @@ class PaymentStatus(EmbeddedModel):
         max_length=255,
         choices=[(tag.value, tag.name) for tag in PaymentStatuses],
         error_messages={"invalid_choice": "Payment status %(value)s is not a valid payment status"},
+        primary_key=True,
     )
 
 

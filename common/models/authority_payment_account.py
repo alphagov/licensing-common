@@ -1,10 +1,17 @@
+import logging
+
 import bson
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models
+from django.db.utils import DatabaseError
 from django_mongodb_backend.fields import EmbeddedModelArrayField, EmbeddedModelField, ObjectIdField
 from django_mongodb_backend.models import EmbeddedModel
 
 from common.enums.payment_providers import PaymentProviders
 from common.models.shared_models import PaymentAccount
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 
 class AccessPaySuiteAcceptedPaymentType(EmbeddedModel):
@@ -33,7 +40,7 @@ class AuthorityPaymentAccount(models.Model):
     )
     accounts = EmbeddedModelArrayField(PaymentAccount, db_column="accounts", default=list, blank=True, null=True)
     merchant_id = models.CharField(db_column="merchantId", max_length=255)
-    provider_shared_secret = models.CharField(db_column="providerSharedSecret", max_length=255)
+    provider_shared_secret = models.CharField(db_column="providerSharedSecret", max_length=255, blank=True)
     provider_shared_post_salt = models.CharField(db_column="providerSharedPostSalt", max_length=255, blank=True)
     payment_form_url = models.CharField(db_column="paymentUrl", max_length=255, blank=True)
     civica_payment_verify_url = models.CharField(db_column="paymentVerifyUrl", max_length=255, blank=True)
@@ -61,3 +68,20 @@ class AuthorityPaymentAccount(models.Model):
     @property
     def id(self):
         return self.authority_url_slug_id
+
+    def get_authority_payment_account_by_authority(self, authority_slug: str) -> AuthorityPaymentAccount:
+        try:
+            authority_payment_account = AuthorityPaymentAccount.objects.get(authority_url_slug_id=authority_slug)
+            authority_payment_account.clean_fields()
+            return authority_payment_account
+        except AuthorityPaymentAccount.DoesNotExist as e:
+            logger.error(e)
+            raise ObjectDoesNotExist(
+                f"AuthorityPaymentAccount does not exist for authority: {authority_slug}"
+            ) from None
+        except ValidationError as e:
+            logger.error(e)
+            raise
+        except DatabaseError as e:
+            logger.error(e)
+            raise
