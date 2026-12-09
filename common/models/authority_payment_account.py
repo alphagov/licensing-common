@@ -3,7 +3,7 @@ import logging
 import bson
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models
-from django.db.utils import DatabaseError
+from django.db import DatabaseError
 from django_mongodb_backend.fields import EmbeddedModelArrayField, EmbeddedModelField, ObjectIdField
 from django_mongodb_backend.models import EmbeddedModel
 

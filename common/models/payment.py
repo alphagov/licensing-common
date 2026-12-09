@@ -1,5 +1,9 @@
+import logging
+
 import bson
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.db import DatabaseError
 from django.utils.timezone import now
 from django_mongodb_backend.fields import EmbeddedModelField, ObjectIdField
 from django_mongodb_backend.models import EmbeddedModel
@@ -7,6 +11,9 @@ from django_mongodb_backend.models import EmbeddedModel
 from common.enums.payment_providers import PaymentProviders
 from common.enums.payment_status import PaymentStatuses
 from common.models.shared_models import PaymentAmount
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 
 class PaymentStatus(EmbeddedModel):
@@ -63,18 +70,25 @@ class Payment(models.Model):
         callback_url: str,
         send_test_payment: bool,
     ):
-        payment, created = Payment.objects.get_or_create(
-            application_reference=application_ref,
-            defaults={
-                "amount": amount,
-                "payment_account_id": payment_account_id,
-                "payment_provider": payment_provider,
-                "payment_parameters": payment_params,
-                "payment_status": PaymentStatus(PaymentStatuses.CREATED.value),
-                "request_url": "",
-                "callback_url": callback_url,
-                "is_test": send_test_payment,
-                "civica_payment_query_check_count": 0,
-            },
-        )
-        return payment
+        try:
+            payment, created = Payment.objects.get_or_create(
+                application_reference=application_ref,
+                defaults={
+                    "amount": amount,
+                    "payment_account_id": payment_account_id,
+                    "payment_provider": payment_provider,
+                    "payment_parameters": payment_params,
+                    "payment_status": PaymentStatus(PaymentStatuses.CREATED.value),
+                    "request_url": "",
+                    "callback_url": callback_url,
+                    "is_test": send_test_payment,
+                    "civica_payment_query_check_count": 0,
+                },
+            )
+            return payment
+        except ValidationError as e:
+            logger.error(e)
+            raise
+        except DatabaseError as e:
+            logger.error(e)
+            raise
