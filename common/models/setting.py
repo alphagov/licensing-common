@@ -22,7 +22,6 @@ class Setting(models.Model):
 
     def get_setting(self, key):
         try:
-            setting = self.model.objects.get(key=key)
-            return setting
+            return self.objects.get(key=key)
         except self.model.DoesNotExist as e:
             raise ObjectDoesNotExist("Settings not found") from e
