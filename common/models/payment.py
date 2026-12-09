@@ -52,3 +52,29 @@ class Payment(models.Model):
 
     def __str__(self):
         return self.payment_id
+
+    def create_new_payment(
+        self,
+        application_ref: str,
+        amount: PaymentAmount,
+        payment_account_id: str,
+        payment_provider: str,
+        payment_params: dict,
+        callback_url: str,
+        send_test_payment: bool,
+    ):
+        payment, created = Payment.objects.get_or_create(
+            application_reference=application_ref,
+            defaults={
+                "amount": amount,
+                "payment_account_id": payment_account_id,
+                "payment_provider": payment_provider,
+                "payment_parameters": payment_params,
+                "payment_status": PaymentStatus(PaymentStatuses.CREATED.value),
+                "request_url": "",
+                "callback_url": callback_url,
+                "is_test": send_test_payment,
+                "civica_payment_query_check_count": 0,
+            },
+        )
+        return payment
