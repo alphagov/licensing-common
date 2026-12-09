@@ -26,4 +26,3 @@ class Setting(models.Model):
             return setting
         except self.model.DoesNotExist as e:
             raise ObjectDoesNotExist("Settings not found") from e
-
