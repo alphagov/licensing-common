@@ -1,4 +1,5 @@
 import bson
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from django_mongodb_backend.fields import ObjectIdField
 
@@ -18,3 +19,11 @@ class Setting(models.Model):
     @property
     def id(self):
         return self.key
+
+    def get_setting(self, key):
+        try:
+            setting = self.model.objects.get(key=key)
+            return setting
+        except self.model.DoesNotExist as e:
+            raise ObjectDoesNotExist("Settings not found") from e
+
