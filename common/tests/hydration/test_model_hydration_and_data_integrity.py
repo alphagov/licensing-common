@@ -7,7 +7,7 @@ from common.models.authority_payment_account import AuthorityPaymentAccount
 from common.models.department import Department
 from common.models.licence import Licence
 from common.models.payment import Payment
-from common.models.setting import Setting
+from common.models.apto_status_check import AptoStatusCheck
 from common.tests.utils.hydration import verify_model_against_collection
 from config import settings
 
@@ -22,7 +22,7 @@ from config import settings
         Department,
         Licence,
         Payment,
-        Setting,
+        AptoStatusCheck,
     ],
 )
 def test_django_models_match_document(show_diffs, model):
