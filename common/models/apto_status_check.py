@@ -35,10 +35,10 @@ class AptoStatusCheck(models.Model):
     def is_pdf_form_available_for_download() -> bool:
         logger.info("Checking APTO status to download PDF form")
         status = AptoStatusCheck.objects.get(key="aptoStatus")
-        return status == AptoStatuses.AVAILABLE or status == AptoStatuses.DOWNLOAD_ONLY
+        return status.value == AptoStatuses.AVAILABLE or status.value == AptoStatuses.DOWNLOAD_ONLY
 
     @staticmethod
     def is_available_to_process_pdf_form() -> bool:
         logger.info("Checking APTO status to process PDF form")
         status = AptoStatusCheck.objects.get(key="aptoStatus")
-        return status == AptoStatuses.AVAILABLE
+        return status.value == AptoStatuses.AVAILABLE
