@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 import bson
 from django.db import models
 from django.utils.timezone import now
@@ -87,3 +89,9 @@ class LicenceApplication(models.Model):
 
     def __str__(self):
         return f"{self._id}"
+
+    if TYPE_CHECKING:
+        application_pdf: SupportingDocument | None
+        service: Service | None
+        application_status: ApplicationStatus
+        required_payment_amount: PaymentAmount | None

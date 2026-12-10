@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 import bson
 from django.db import models
 from django_mongodb_backend.fields import ArrayField, EmbeddedModelArrayField, EmbeddedModelField, ObjectIdField
@@ -73,3 +75,7 @@ class Authority(models.Model):
     @property
     def id(self):
         return self.url_slug
+
+    if TYPE_CHECKING:
+        licence_details: list[LicenceDetail]
+        contact_details: ContactInformation
