@@ -2,7 +2,6 @@ import logging
 from enum import StrEnum
 
 import bson
-from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from django_mongodb_backend.fields import ObjectIdField
 
@@ -14,6 +13,7 @@ class AptoStatuses(StrEnum):
     AVAILABLE = "available"
     DOWNLOAD_ONLY = "onlyForDownload"
     NOT_AVAILABLE = "notAvailable"
+
 
 class AptoStatusCheck(models.Model):
     _id = ObjectIdField(default=bson.ObjectId, unique=True, editable=False, primary_key=True)
@@ -30,7 +30,6 @@ class AptoStatusCheck(models.Model):
     @property
     def id(self):
         return self.key
-
 
     @staticmethod
     def is_pdf_form_available_for_download() -> bool:
