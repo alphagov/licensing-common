@@ -81,4 +81,5 @@ class CivicaPaymentAccountDetails:
     auth_username: str
     auth_password: str
     # payment_form_url: str
-    # payment_verify_url: str
+    payment_verify_url: str
+    merchant_id: str

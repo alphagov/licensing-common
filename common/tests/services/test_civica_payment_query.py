@@ -1,11 +1,11 @@
 import base64
-from dataclasses import dataclass
 from xml.etree import ElementTree as ET
 
+import pytest
 import requests
-from django.template.loader import render_to_string
 
 from common.models.authority_payment_account import CivicaPaymentAccountDetails
+from common.services.civica_payment_query_service import CivicaPaymentQueryService
 
 NAMESPACES = {
     "soap": "http://schemas.xmlsoap.org/soap/envelope/",
@@ -14,51 +14,40 @@ NAMESPACES = {
 }
 
 
-@dataclass
-class PaymentAccountDetail:
-    pass
+@pytest.fixture
+def mock_session(mocker):
+    mocked_class = mocker.patch("common.services.civica_payment_query_service.requests.Session")
+    session = mocked_class.return_value
+    yield session
 
 
-# TODO Question, can the civica query service, form, and response handling be smashed into one obj/service?
-#   Payment provider base obj with a form method, method to verify payment/handle the response,
-#   each individual payment providers are a concrete implementation.
-#   How does that work with the background processing jobs, should it have the whole obj, only needs to query...?
-
-# TODO takes in a payment account => takes Civica specific payment account, uses to set url, auth headers,
-
-# TODO questions around DTO,
-#  scala app has PaymentAccountDetail with almost all of the same fields as the AuthorityPaymentAccount
-#  Create methods on AuthorityPaymentAccount for each provider to exposure the necessary credentials and fields needed?
+TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS = CivicaPaymentAccountDetails(
+    auth_username="username",
+    auth_password="password",
+    payment_verify_url="https://example.test/service",
+    merchant_id="merchant_id",
+)
 
 
-# TODO question around session.close(), retry on adapter, calling/creating this obj in loop in background/scheduled job.
-class CivicaPaymentQueryService:
-    def __init__(self, payment_account_details: CivicaPaymentAccountDetails):
-        self.payment_account_details = payment_account_details
+def test_civica_payment_query_service_query_payment_happy_path(mock_session, mocker):
+    service = CivicaPaymentQueryService(TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS, "application_reference")
+    body = service.build_payment_query_envelope()
+    mocker.patch("common.services.civica_payment_query_service.BytesIO", return_value=body)
 
-    def build_session(self):
-        session = requests.Session()
-        session.headers.update(
-            {"Content-Type": "text/xml", "SOAPAction": "http://tempuri.org/QueryPayments/Service1/Query"}
-        )
-        if self.payment_account_details.auth_password and self.payment_account_details.auth_username:
-            session.auth = (self.payment_account_details.auth_username, self.payment_account_details.auth_password)
+    service.query_payment()
 
-        return session
-
-    @staticmethod
-    def build_payment_query_envelope(merchant_id: str, application_reference: str):
-
-        return render_to_string(
-            "common/civica_payment_query_soap_request.xml",
-            {"merchant_id": merchant_id, "application_reference": application_reference},
-        )
+    mock_session.post.assert_called_with(
+        url=TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS.payment_verify_url,
+        data=body,
+    )
 
 
-def test_civica_payment_query_builds_correct_message():
-    message = CivicaPaymentQueryService.build_payment_query_envelope("merchant_id", "application_reference")
+def test_civica_payment_query_builds_correct_query_message():
+    service = CivicaPaymentQueryService(TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS, "application_reference")
 
-    root = ET.fromstring(message)
+    message = service.build_payment_query_envelope()
+
+    root = ET.fromstring(message.read())
 
     assert root.tag == f"{{{NAMESPACES['soap']}}}Envelope"
     assert (
@@ -72,12 +61,7 @@ def test_civica_payment_query_builds_correct_message():
 
 
 def test_civica_payment_query_service_has_correct_session():
-    civica_payment_account_details = CivicaPaymentAccountDetails(
-        auth_username="username",
-        auth_password="password",
-    )
-
-    session = CivicaPaymentQueryService(civica_payment_account_details).build_session()
+    session = CivicaPaymentQueryService(TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS, "application_reference").session
 
     prepared_session = session.prepare_request(requests.Request("POST", "https://example.test/service"))
 
