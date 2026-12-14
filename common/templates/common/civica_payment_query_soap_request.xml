@@ -1,0 +1,17 @@
+      <soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+        <soap:Body>
+          <Query xmlns="http://tempuri.org/QueryPayments/Service1">
+            <RequestMessage xmlns="http://altsql71/XMLSchema/epayments/standard">
+                <CallingApplicationIdentifier>{{ merchant_id }}</CallingApplicationIdentifier>
+                <CriteraList>
+                    <Column>paylink_payment_ref</Column>
+                    <Value>{{ application_reference }}</Value>
+                    <Operator>=</Operator>
+                </CriteraList>
+                <maskCardNumber>Yes</maskCardNumber>
+            </RequestMessage>
+          </Query>
+        </soap:Body>
+      </soap:Envelope>
+
+<!-- TODO Verify if the typo Critera is correct-->

@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 import bson
 from django.db import models
 from django_mongodb_backend.fields import EmbeddedModelArrayField, EmbeddedModelField, ObjectIdField
@@ -61,3 +63,22 @@ class AuthorityPaymentAccount(models.Model):
     @property
     def id(self):
         return self.authority_url_slug_id
+
+    def payment_account_details(self):
+        payment_account_details = {
+            PaymentProviders.CIVICA: CivicaPaymentAccountDetails(
+                auth_username=self.basic_auth_username,
+                auth_password=self.basic_auth_password,
+                payment_form_url=self.payment_form_url,
+                payment_verify_url=self.payment_verify_url,
+            )
+        }
+        return payment_account_details.get(self.payment_provider)
+
+
+@dataclass
+class CivicaPaymentAccountDetails:
+    auth_username: str
+    auth_password: str
+    # payment_form_url: str
+    # payment_verify_url: str
