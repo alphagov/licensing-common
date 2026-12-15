@@ -85,3 +85,24 @@ class AuthorityPaymentAccount(models.Model):
         except DatabaseError as e:
             logger.error(e)
             raise
+
+    def build_provider_params(self, account):
+        provider_params = {
+            PaymentProviders.WORLDPAY.value.lower(): {"acctId": account.provider_specific_code_A},
+            PaymentProviders.NORTHGATE.value.lower(): {
+                "fundCode": account.provider_specific_code_A,
+                "generalLedgerCode": account.provider_specific_code_B,
+            },
+            PaymentProviders.ACCESS_PAYSUITE.value.lower(): {
+                "merchantCode": account.provider_specific_code_A,
+                "fundCode": account.provider_specific_code_B,
+                "fundCodeDescription": account.provider_specific_code_D or account.name,
+                "generalLedgerCode": account.provider_specific_code_C,
+            },
+            PaymentProviders.CIVICA.value.lower(): {
+                "generalLedgerCode": account.provider_specific_code_A,
+                "fundCode": account.provider_specific_code_C,
+                "vatCode": account.provider_specific_code_D,
+            },
+        }
+        return provider_params.get(self.payment_provider.strip().lower())

@@ -1,7 +1,12 @@
 import pytest
+from bson import ObjectId
 from django.db.models import Model
 from django.forms.models import model_to_dict
 
+from common.models.shared_models import PaymentAccount
+
+
+TEST_OBJECT_ID = ObjectId("50c8520393867870cb0d775f")
 
 @pytest.fixture
 def db_tracker():
@@ -38,3 +43,13 @@ def db_cleanup():
                 model.objects.filter(pk=record_id).update(**data)
 
     yield _cleanup
+
+
+TEST_PAYMENT_ACCOUNT = PaymentAccount(
+    name="Test Payment Account",
+    provider_specific_code_A="CODE_A",
+    provider_specific_code_B="CODE_B",
+    provider_specific_code_C="CODE_C",
+    provider_specific_code_D="CODE_D",
+    account_id=TEST_OBJECT_ID,
+)
