@@ -1,5 +1,4 @@
 import logging
-from typing import TYPE_CHECKING
 
 import bson
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
@@ -68,10 +67,6 @@ class AuthorityPaymentAccount(models.Model):
     @property
     def id(self):
         return self.authority_url_slug_id
-
-    if TYPE_CHECKING:
-        accounts: list[PaymentAccount] | None
-        access_pay_suite_accepted_cards: AccessPaySuiteAcceptedPaymentType | None
 
     def get_authority_payment_account_by_authority(self, authority_slug: str) -> AuthorityPaymentAccount:
         try:

@@ -1,5 +1,3 @@
-from typing import TYPE_CHECKING
-
 import bson
 from django.db import models
 from django.utils import timezone

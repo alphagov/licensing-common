@@ -1,5 +1,3 @@
-from typing import TYPE_CHECKING
-
 import bson
 from django.db import models
 from django.utils.timezone import now
@@ -37,7 +35,3 @@ class PaymentRecord(models.Model):
     @property
     def id(self):
         return self.application_reference_number
-
-    if TYPE_CHECKING:
-        payment_amount: PaymentAmount
-        payment_account: PaymentAccount

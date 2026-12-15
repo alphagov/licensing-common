@@ -1,5 +1,3 @@
-from typing import TYPE_CHECKING
-
 import bson
 from django.db import models
 from django.utils import timezone
@@ -29,6 +27,3 @@ class Eula(models.Model):
     @property
     def id(self):
         return self.version
-
-    if TYPE_CHECKING:
-        acceptances: list[EulaAcceptance] | None
