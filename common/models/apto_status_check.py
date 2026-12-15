@@ -18,6 +18,7 @@ class AptoStatuses(StrEnum):
                 for the citizen user to download and fill out, and to flatten uploaded PDF forms
     NOT_AVAILABLE: The APTO PDF service is not available for either.
     """
+
     AVAILABLE = "available"
     DOWNLOAD_ONLY = "onlyForDownload"
     NOT_AVAILABLE = "notAvailable"
@@ -30,7 +31,6 @@ class AptoStatusCheck(models.Model):
     The table, settings, this model relates to has one entry, aptoStatus.
     It is used to ascertain what services are available for the APTO PDF service at a given time.
     """
-
 
     _id = ObjectIdField(default=bson.ObjectId, unique=True, editable=False, primary_key=True)
     key = models.CharField(max_length=255, unique=True)
