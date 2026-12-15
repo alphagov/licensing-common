@@ -48,10 +48,6 @@ class Customisation(EmbeddedModel):
         docs = self.supporting_document_definitions
         return bool(docs) and all(doc.is_mandatory for doc in docs)
 
-    if TYPE_CHECKING:
-        fixed_fee_amount: PaymentAmount | None
-        supporting_document_definitions: list[SupportingDocumentDefinition] | None
-
 class InteractionCustomisation(models.Model):
     _id = ObjectIdField(default=bson.ObjectId, unique=True, editable=False, primary_key=True)
     authority_url_slug = models.CharField(db_column="authorityUrlSlug", max_length=255)
