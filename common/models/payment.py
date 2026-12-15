@@ -1,4 +1,5 @@
 import logging
+from typing import TYPE_CHECKING
 
 import bson
 from django.core.exceptions import ValidationError
@@ -59,7 +60,11 @@ class Payment(models.Model):
     def __str__(self):
         return self.payment_id
 
-    def create_new_payment(
+    if TYPE_CHECKING:
+        amount: PaymentAmount
+        payment_status: PaymentStatus
+
+    def create_payment(
         self,
         application_ref: str,
         amount: PaymentAmount,

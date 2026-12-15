@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 import bson
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -97,3 +99,7 @@ class Licence(models.Model):
     @property
     def id(self):
         return self.licence_code
+
+    if TYPE_CHECKING:
+        administrative_area: AdministrativeArea
+        licence_interactions: list[LicenceInteraction] | None
