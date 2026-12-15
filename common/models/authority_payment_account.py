@@ -68,7 +68,8 @@ class AuthorityPaymentAccount(models.Model):
     def id(self):
         return self.authority_url_slug_id
 
-    def get_authority_payment_account_by_authority(self, authority_slug: str) -> AuthorityPaymentAccount:
+    @staticmethod
+    def get_authority_payment_account_by_authority(authority_slug: str) -> AuthorityPaymentAccount:
         try:
             authority_payment_account = AuthorityPaymentAccount.objects.get(authority_url_slug_id=authority_slug)
             authority_payment_account.clean_fields()

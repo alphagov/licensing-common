@@ -59,8 +59,8 @@ class Payment(models.Model):
     def __str__(self):
         return self.payment_id
 
+    @staticmethod
     def create_payment(
-        self,
         application_ref: str,
         amount: PaymentAmount,
         payment_account_id: str,
