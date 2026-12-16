@@ -1,7 +1,9 @@
+import logging
 from io import BytesIO
 
 import requests
 from django.template.loader import render_to_string
+from requests import HTTPError
 
 from common.models.authority_payment_account import CivicaPaymentAccountDetails
 
@@ -19,18 +21,39 @@ from common.models.authority_payment_account import CivicaPaymentAccountDetails
 
 
 # TODO question around session.close(), retry on adapter, calling/creating this obj in loop in background/scheduled job.
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+
 class CivicaPaymentQueryService:
     def __init__(self, payment_account_details: CivicaPaymentAccountDetails, application_reference: str):
         self.payment_account_details = payment_account_details
         self.application_reference = application_reference
-        self.session = self.build_session()
+        self.session = self._build_session()
 
     def query_payment(self):
+        try:
+            request_envelope = self._build_payment_query_envelope()
 
-        request_envelope = self.build_payment_query_envelope()
-        self.session.post(url=self.payment_account_details.payment_verify_url, data=request_envelope)
+            logger.info("Sending payment query request to Civica")
+            response = self.session.post(
+                url=self.payment_account_details.payment_verify_url, data=request_envelope, timeout=30
+            )
 
-    def build_session(self):
+            response.raise_for_status()
+
+            return self._parse_response(response.content)
+        #     TODO get error body if it exists...? return that?
+        except HTTPError as e:
+            logger.error(
+                "Failed to query Civica for payment status for %s, received a %s",
+                self.application_reference,
+                e.response.status_code,
+            )
+            raise CivicaPaymentQueryException("Payment verify request failed") from e
+
+    def _build_session(self):
         session = requests.Session()
         session.headers.update(
             {"Content-Type": "text/xml", "SOAPAction": "http://tempuri.org/QueryPayments/Service1/Query"}
@@ -40,8 +63,8 @@ class CivicaPaymentQueryService:
 
         return session
 
-    def build_payment_query_envelope(self) -> BytesIO:
-
+    def _build_payment_query_envelope(self) -> BytesIO:
+        logger.info("Building request envelope")
         return BytesIO(
             render_to_string(
                 "common/civica_payment_query_soap_request.xml",
@@ -51,3 +74,10 @@ class CivicaPaymentQueryService:
                 },
             ).encode("utf-8")
         )
+
+    def _parse_response(self, response):
+        pass
+
+
+class CivicaPaymentQueryException(Exception):
+    pass

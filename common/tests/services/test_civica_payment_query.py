@@ -5,21 +5,13 @@ import pytest
 import requests
 
 from common.models.authority_payment_account import CivicaPaymentAccountDetails
-from common.services.civica_payment_query_service import CivicaPaymentQueryService
+from common.services.civica_payment_query_service import CivicaPaymentQueryException, CivicaPaymentQueryService
 
 NAMESPACES = {
     "soap": "http://schemas.xmlsoap.org/soap/envelope/",
     "svc": "http://tempuri.org/QueryPayments/Service1",
     "epay": "http://altsql71/XMLSchema/epayments/standard",
 }
-
-
-@pytest.fixture
-def mock_session(mocker):
-    mocked_class = mocker.patch("common.services.civica_payment_query_service.requests.Session")
-    session = mocked_class.return_value
-    yield session
-
 
 TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS = CivicaPaymentAccountDetails(
     auth_username="username",
@@ -29,23 +21,53 @@ TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS = CivicaPaymentAccountDetails(
 )
 
 
-def test_civica_payment_query_service_query_payment_happy_path(mock_session, mocker):
+@pytest.fixture
+def mock_post(mocker):
+    mocked_class = mocker.patch("common.services.civica_payment_query_service.requests.Session.post")
+    session = mocked_class.return_value
+    yield session
+
+
+@pytest.fixture
+def mock_service(mock_post):
     service = CivicaPaymentQueryService(TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS, "application_reference")
-    body = service.build_payment_query_envelope()
+    yield service
+
+
+def test_civica_payment_query_service_query_payment_happy_path(mocker, mock_service):
+    body = mock_service._build_payment_query_envelope()
     mocker.patch("common.services.civica_payment_query_service.BytesIO", return_value=body)
 
-    service.query_payment()
+    mock_service.query_payment()
 
-    mock_session.post.assert_called_with(
+    mock_service.session.post.assert_called_with(
         url=TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS.payment_verify_url,
         data=body,
+        timeout=30,
     )
 
 
-def test_civica_payment_query_builds_correct_query_message():
-    service = CivicaPaymentQueryService(TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS, "application_reference")
+# TODO do we care about the error body being returned, if it's present?
+#  there is a logged/audited error so maybe... => not audited, logged as a warning
+def test_civica_payment_query_service_query_payment_error_body_received(mock_post, mocker):
+    pass
 
-    message = service.build_payment_query_envelope()
+
+def test_civica_payment_query_service_query_payment_no_body_received():
+    pass
+
+
+def test_query_payment_raises_error_non_200_response(mock_service):
+    response = requests.Response()
+    response.status_code = 500
+    mock_service.session.post.return_value = response
+
+    with pytest.raises(CivicaPaymentQueryException):
+        mock_service.query_payment()
+
+
+def test_civica_payment_query_builds_correct_query_message(mock_service):
+    message = mock_service._build_payment_query_envelope()
 
     root = ET.fromstring(message.read())
 
@@ -60,8 +82,8 @@ def test_civica_payment_query_builds_correct_query_message():
     )
 
 
-def test_civica_payment_query_service_has_correct_session():
-    session = CivicaPaymentQueryService(TEST_CIVICA_PAYMENT_ACCOUNT_DETAILS, "application_reference").session
+def test_civica_payment_query_service_has_correct_session(mock_service):
+    session = mock_service.session
 
     prepared_session = session.prepare_request(requests.Request("POST", "https://example.test/service"))
 
