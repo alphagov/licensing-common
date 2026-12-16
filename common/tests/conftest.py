@@ -5,8 +5,8 @@ from django.forms.models import model_to_dict
 
 from common.models.shared_models import PaymentAccount
 
-
 TEST_OBJECT_ID = ObjectId("50c8520393867870cb0d775f")
+
 
 @pytest.fixture
 def db_tracker():

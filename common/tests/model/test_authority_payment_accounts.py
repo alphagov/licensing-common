@@ -104,7 +104,6 @@ def test_authority_payment_account_id_returns_url_slug():
 
     assert authority_payment_account.id == AUTHORITY.url_slug
 
-
     @pytest.mark.parametrize(
         ("payment_provider", "expected_params"),
         [
