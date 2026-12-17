@@ -49,6 +49,10 @@ class Customisation(EmbeddedModel):
         return bool(docs) and all(doc.is_mandatory for doc in docs)
 
 
+    @property
+    def is_variable_fee(self):
+        return self.is_fee_required and (self.fixed_fee_amount is None or self.fixed_fee_amount.pence == 0)
+
 class InteractionCustomisation(models.Model):
     _id = ObjectIdField(default=bson.ObjectId, unique=True, editable=False, primary_key=True)
     authority_url_slug = models.CharField(db_column="authorityUrlSlug", max_length=255)
