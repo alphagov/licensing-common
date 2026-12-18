@@ -3,7 +3,7 @@ import logging
 
 import bson
 from django.core.exceptions import ValidationError
-from django.db import models, connection, DatabaseError
+from django.db import DatabaseError, connection, models
 from django.utils.timezone import now
 from django_mongodb_backend.fields import EmbeddedModelArrayField, EmbeddedModelField, ObjectIdField
 from django_mongodb_backend.models import EmbeddedModel
@@ -14,9 +14,9 @@ from common.enums.interaction_id_codes import InteractionIdCodes
 from common.enums.virus_check_status import VirusCheckStatus
 from common.models.shared_models import PaymentAmount, SupportingDocumentDefinition
 
-
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+
 
 class SupportingDocument(EmbeddedModel):
     file_name = models.CharField(db_column="filename", max_length=255, blank=True)
@@ -99,14 +99,15 @@ class LicenceApplication(models.Model):
 
     """
     This counter repository is only called when creating a new licence application object.
-    
+
     It is used to set the, in conjunction with the authority slug of the authority the licence application is for,
     licence application application reference number attribute.
-    
+
     The application reference number is used down stream for the following:
        - in a querystring for endpoints that query licence application process and status, and whether payment is due.
        - in the case of a due payment, the creation of unique transaction id for access paysuite.
     """
+
     @staticmethod
     def get_application_from_id(application_id):
         try:
@@ -117,11 +118,9 @@ class LicenceApplication(models.Model):
             logger.error("Failed to validate LicenceApplication")
             logger.error(e)
             raise
-            raise DataIntegrityError from e
         except DatabaseError as e:
             logger.error(e)
             raise
-            raise DocumentDBError from e
 
     @staticmethod
     def create_new_licence_application(
