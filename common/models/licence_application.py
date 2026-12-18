@@ -1,13 +1,22 @@
+import datetime
+import logging
+
 import bson
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, connection, DatabaseError
 from django.utils.timezone import now
 from django_mongodb_backend.fields import EmbeddedModelArrayField, EmbeddedModelField, ObjectIdField
 from django_mongodb_backend.models import EmbeddedModel
+from pymongo import ReturnDocument
+from pymongo.errors import PyMongoError
 
 from common.enums.interaction_id_codes import InteractionIdCodes
 from common.enums.virus_check_status import VirusCheckStatus
 from common.models.shared_models import PaymentAmount, SupportingDocumentDefinition
 
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 class SupportingDocument(EmbeddedModel):
     file_name = models.CharField(db_column="filename", max_length=255, blank=True)
@@ -87,3 +96,106 @@ class LicenceApplication(models.Model):
 
     def __str__(self):
         return f"{self._id}"
+
+    """
+    This counter repository is only called when creating a new licence application object.
+    
+    It is used to set the, in conjunction with the authority slug of the authority the licence application is for,
+    licence application application reference number attribute.
+    
+    The application reference number is used down stream for the following:
+       - in a querystring for endpoints that query licence application process and status, and whether payment is due.
+       - in the case of a due payment, the creation of unique transaction id for access paysuite.
+    """
+    @staticmethod
+    def get_application_from_id(application_id):
+        try:
+            application = LicenceApplication.objects.get(application_reference_number=application_id)
+            application.clean_fields()
+            return application
+        except ValidationError as e:
+            logger.error("Failed to validate LicenceApplication")
+            logger.error(e)
+            raise
+            raise DataIntegrityError from e
+        except DatabaseError as e:
+            logger.error(e)
+            raise
+            raise DocumentDBError from e
+
+    @staticmethod
+    def create_new_licence_application(
+        application_submission,
+        application_document: SupportingDocument,
+        supporting_documents: list[SupportingDocument],
+        expected_processing_date: datetime.date,
+        fee: int | None,
+        application_status: ApplicationStatus,
+        extracted_application_data: str = "",
+    ):
+        try:
+            count = LicenceApplication._get_next_count()
+            logger.info(
+                "Creating new licence application entry %s-%s", application_submission.authority.url_slug, count
+            )
+
+            service = Service(
+                licence_code=application_submission.licence.licence_code,
+                interaction_id=application_submission.interaction.interaction_id,
+                interaction_sub_id=application_submission.interaction.interaction_sub_id,
+            )
+
+            new_application_entry = LicenceApplication(
+                applicant_email=application_submission.email,
+                authority=application_submission.authority.url_slug,
+                application_reference_number=f"{application_submission.authority.url_slug}-{count}",
+                licence=application_submission.licence.url_slug,
+                has_supporting_documents_online=application_submission.are_supporting_documents_online,
+                application_pdf=application_document,
+                service=service,
+                has_tacit_consent=application_submission.customisation.has_tacit_consent,
+                is_fee_required=application_submission.customisation.is_fee_required,
+                required_payment_amount=PaymentAmount(pence=fee) if fee else PaymentAmount(),
+                supporting_documents=supporting_documents,
+                has_variable_fee=application_submission.customisation.is_variable_fee,
+                application_status=application_status,
+                expected_processing_date=expected_processing_date,
+                extracted_application_data=extracted_application_data,
+            )
+
+            new_application_entry.full_clean()
+            new_application_entry.save()
+
+            return new_application_entry.application_reference_number
+        except ValidationError as e:
+            logger.error(
+                "Failed to create new licence application entry %s, validation error: %s",
+                new_application_entry.application_reference_number,
+                e,
+            )
+            raise
+        except DatabaseError as e:
+            # Could get a DB from counters here and then we would not have created the licence application obj yet
+            # This would lead to NameError exception I imagine
+            logger.error(
+                "Failed to create new licence application entry %s, database error: %s",
+                new_application_entry.application_reference_number,
+                e,
+            )
+            raise
+
+    @staticmethod
+    def _get_next_count() -> int:
+        try:
+            coll = connection.get_collection("counters")
+            doc = coll.find_one_and_update(
+                {"counterName": "applicationCounter"},
+                {"$inc": {"nextId": 1}},
+                upsert=True,
+                return_document=ReturnDocument.AFTER,
+                projection={"nextId": 1},
+            )
+            return int(doc["nextId"])
+        except PyMongoError as e:
+            logger.error("Failed to get counter")
+            raise DatabaseError("Failed to get counter") from e
