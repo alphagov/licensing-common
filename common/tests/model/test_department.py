@@ -41,5 +41,12 @@ def test_get_department_by_id_calls_database_with_correct_method_and_args(mocker
 def test_get_department_by_id_throws_object_does_not_exist_error_when_missing(mock_get, mocker):
     mock_get.side_effect = Department.DoesNotExist()
 
-    with pytest.raises(ObjectDoesNotExist, match="Department not found"):
+    with pytest.raises(ObjectDoesNotExist):
+        Department.get_department_by_id(TEST_OBJECT_ID)
+
+
+def test_get_department_by_id_throws_database_error(mock_get, mocker):
+    mock_get.side_effect = DatabaseError()
+
+    with pytest.raises(DatabaseError):
         Department.get_department_by_id(TEST_OBJECT_ID)

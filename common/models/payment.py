@@ -69,25 +69,18 @@ class Payment(models.Model):
         callback_url: str,
         send_test_payment: bool,
     ):
-        try:
-            payment, created = Payment.objects.get_or_create(
-                application_reference=application_ref,
-                defaults={
-                    "amount": amount,
-                    "payment_account_id": payment_account_id,
-                    "payment_provider": payment_provider,
-                    "payment_parameters": payment_params,
-                    "payment_status": PaymentStatus(PaymentStatuses.CREATED.value),
-                    "request_url": "",
-                    "callback_url": callback_url,
-                    "is_test": send_test_payment,
-                    "civica_payment_query_check_count": 0,
-                },
-            )
-            return payment
-        except ValidationError as e:
-            logger.error(e)
-            raise
-        except DatabaseError as e:
-            logger.error(e)
-            raise
+        payment, created = Payment.objects.get_or_create(
+            application_reference=application_ref,
+            defaults={
+                "amount": amount,
+                "payment_account_id": payment_account_id,
+                "payment_provider": payment_provider,
+                "payment_parameters": payment_params,
+                "payment_status": PaymentStatus(PaymentStatuses.CREATED.value),
+                "request_url": "",
+                "callback_url": callback_url,
+                "is_test": send_test_payment,
+                "civica_payment_query_check_count": 0,
+            },
+        )
+        return payment

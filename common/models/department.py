@@ -34,23 +34,12 @@ class Department(models.Model):
 
     @staticmethod
     def get_department_from_authority_slug(authority_slug) -> Department:
-        try:
-            department = Department.objects.get(authority_slug=authority_slug)
-            department.clean_fields()
-            return department
-        except ValidationError as e:
-            logger.error(e)
-            raise
-        except DatabaseError as e:
-            logger.error(e)
-            raise
+        department = Department.objects.get(authority_slug=authority_slug)
+        department.clean_fields()
+        return department
 
     @staticmethod
     def get_department_by_id(department_id) -> Department:
-        try:
-            department = Department.objects.get(_id=department_id)
-            department.clean_fields()
-            return department
-        except Department.DoesNotExist as e:
-            logger.error(e)
-            raise ObjectDoesNotExist("Department not found") from e
+        department = Department.objects.get(_id=department_id)
+        department.clean_fields()
+        return department
