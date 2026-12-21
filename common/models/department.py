@@ -3,7 +3,6 @@ from django.db import models
 from django_mongodb_backend.fields import ObjectIdField
 
 
-
 class Department(models.Model):
     _id = ObjectIdField(default=bson.ObjectId, unique=True, editable=False, primary_key=True)
     authority_slug = models.CharField(default="", max_length=255, blank=True, db_column="authoritySlug")
