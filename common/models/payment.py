@@ -14,6 +14,7 @@ class PaymentStatus(EmbeddedModel):
         max_length=255,
         choices=[(tag.value, tag.name) for tag in PaymentStatuses],
         error_messages={"invalid_choice": "Payment status %(value)s is not a valid payment status"},
+        primary_key=True,
     )
 
 
@@ -24,7 +25,7 @@ def object_id_to_string():
 class Payment(models.Model):
     _id = ObjectIdField(default=bson.ObjectId, unique=True, editable=False, primary_key=True)
     payment_id = models.CharField(db_column="id", default=object_id_to_string, editable=False)
-    application_reference = models.CharField(db_column="applicationReference", max_length=255, default="")
+    application_reference = models.CharField(db_column="applicationReference", max_length=255, unique=True)
     amount = EmbeddedModelField(PaymentAmount, default=PaymentAmount)
     payment_account_id = models.CharField(db_column="paymentAccountId", max_length=255)
     payment_provider = models.CharField(
@@ -51,3 +52,29 @@ class Payment(models.Model):
 
     def __str__(self):
         return self.payment_id
+
+    @staticmethod
+    def create_payment(
+        application_ref: str,
+        amount: PaymentAmount,
+        payment_account_id: str,
+        payment_provider: str,
+        payment_params: dict,
+        callback_url: str,
+        send_test_payment: bool,
+    ):
+        payment, created = Payment.objects.get_or_create(
+            application_reference=application_ref,
+            defaults={
+                "amount": amount,
+                "payment_account_id": payment_account_id,
+                "payment_provider": payment_provider,
+                "payment_parameters": payment_params,
+                "payment_status": PaymentStatus(PaymentStatuses.CREATED.value),
+                "request_url": "",
+                "callback_url": callback_url,
+                "is_test": send_test_payment,
+                "civica_payment_query_check_count": 0,
+            },
+        )
+        return payment

@@ -1,4 +1,5 @@
 import bson
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 from django_mongodb_backend.fields import EmbeddedModelArrayField, EmbeddedModelField, ObjectIdField
 from django_mongodb_backend.models import EmbeddedModel
@@ -33,9 +34,9 @@ class AuthorityPaymentAccount(models.Model):
     )
     accounts = EmbeddedModelArrayField(PaymentAccount, db_column="accounts", default=list, blank=True, null=True)
     merchant_id = models.CharField(db_column="merchantId", max_length=255)
-    provider_shared_secret = models.CharField(db_column="providerSharedSecret", max_length=255)
+    provider_shared_secret = models.CharField(db_column="providerSharedSecret", max_length=255, blank=True)
     provider_shared_post_salt = models.CharField(db_column="providerSharedPostSalt", max_length=255, blank=True)
-    civica_payment_form_url = models.CharField(db_column="paymentUrl", max_length=255, blank=True)
+    payment_form_url = models.CharField(db_column="paymentUrl", max_length=255, blank=True)
     civica_payment_verify_url = models.CharField(db_column="paymentVerifyUrl", max_length=255, blank=True)
     use_icon_security = models.BooleanField(db_column="useIconSecurity", default=False, blank=True)
     icon_security_auth_username = models.CharField(db_column="paymentUserName", max_length=255, blank=True)
@@ -61,3 +62,35 @@ class AuthorityPaymentAccount(models.Model):
     @property
     def id(self):
         return self.authority_url_slug_id
+
+    @staticmethod
+    def get_authority_payment_account_by_authority(authority_slug: str) -> AuthorityPaymentAccount:
+        try:
+            authority_payment_account = AuthorityPaymentAccount.objects.get(authority_url_slug_id=authority_slug)
+            authority_payment_account.clean_fields()
+            return authority_payment_account
+        except AuthorityPaymentAccount.DoesNotExist:
+            raise ObjectDoesNotExist(
+                f"AuthorityPaymentAccount does not exist for authority: {authority_slug}"
+            ) from None
+
+    def build_provider_params(self, account):
+        provider_params = {
+            PaymentProviders.WORLDPAY.value.lower(): {"acctId": account.provider_specific_code_A},
+            PaymentProviders.NORTHGATE.value.lower(): {
+                "fundCode": account.provider_specific_code_A,
+                "generalLedgerCode": account.provider_specific_code_B,
+            },
+            PaymentProviders.ACCESS_PAYSUITE.value.lower(): {
+                "merchantCode": account.provider_specific_code_A,
+                "fundCode": account.provider_specific_code_B,
+                "fundCodeDescription": account.provider_specific_code_D or account.name,
+                "generalLedgerCode": account.provider_specific_code_C,
+            },
+            PaymentProviders.CIVICA.value.lower(): {
+                "generalLedgerCode": account.provider_specific_code_A,
+                "fundCode": account.provider_specific_code_C,
+                "vatCode": account.provider_specific_code_D,
+            },
+        }
+        return provider_params.get(self.payment_provider.strip().lower())

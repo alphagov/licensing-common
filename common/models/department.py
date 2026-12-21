@@ -25,3 +25,9 @@ class Department(models.Model):
 
     def __str__(self):
         return f"{self.name}"
+
+    @staticmethod
+    def get_department_by_id(department_id) -> Department:
+        department = Department.objects.get(_id=department_id)
+        department.clean_fields()
+        return department
