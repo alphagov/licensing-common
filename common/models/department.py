@@ -32,12 +32,6 @@ class Department(models.Model):
         return f"{self.name}"
 
     @staticmethod
-    def get_department_from_authority_slug(authority_slug) -> Department:
-        department = Department.objects.get(authority_slug=authority_slug)
-        department.clean_fields()
-        return department
-
-    @staticmethod
     def get_department_by_id(department_id) -> Department:
         department = Department.objects.get(_id=department_id)
         department.clean_fields()
