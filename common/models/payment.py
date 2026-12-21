@@ -1,5 +1,3 @@
-import logging
-
 import bson
 from django.db import models
 from django.utils.timezone import now
@@ -9,9 +7,6 @@ from django_mongodb_backend.models import EmbeddedModel
 from common.enums.payment_providers import PaymentProviders
 from common.enums.payment_status import PaymentStatuses
 from common.models.shared_models import PaymentAmount
-
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
 
 
 class PaymentStatus(EmbeddedModel):
