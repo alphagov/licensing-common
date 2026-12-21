@@ -74,17 +74,10 @@ class AuthorityPaymentAccount(models.Model):
             authority_payment_account = AuthorityPaymentAccount.objects.get(authority_url_slug_id=authority_slug)
             authority_payment_account.clean_fields()
             return authority_payment_account
-        except AuthorityPaymentAccount.DoesNotExist as e:
-            logger.error(e)
+        except AuthorityPaymentAccount.DoesNotExist:
             raise ObjectDoesNotExist(
                 f"AuthorityPaymentAccount does not exist for authority: {authority_slug}"
             ) from None
-        except ValidationError as e:
-            logger.error(e)
-            raise
-        except DatabaseError as e:
-            logger.error(e)
-            raise
 
     def build_provider_params(self, account):
         provider_params = {
