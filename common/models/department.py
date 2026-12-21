@@ -1,11 +1,7 @@
-import logging
-
 import bson
 from django.db import models
 from django_mongodb_backend.fields import ObjectIdField
 
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
 
 
 class Department(models.Model):
