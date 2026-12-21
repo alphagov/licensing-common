@@ -1,16 +1,11 @@
-import logging
-
 import bson
-from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.db import DatabaseError, models
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import models
 from django_mongodb_backend.fields import EmbeddedModelArrayField, EmbeddedModelField, ObjectIdField
 from django_mongodb_backend.models import EmbeddedModel
 
 from common.enums.payment_providers import PaymentProviders
 from common.models.shared_models import PaymentAccount
-
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
 
 
 class AccessPaySuiteAcceptedPaymentType(EmbeddedModel):
