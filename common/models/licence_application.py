@@ -22,6 +22,7 @@ from common.models.shared_models import PaymentAmount, SupportingDocumentDefinit
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
+
 @dataclass
 class Application:
     files: dict[str, SimpleUploadedFile]
