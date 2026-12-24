@@ -1,8 +1,10 @@
 import datetime
 import logging
+from dataclasses import dataclass
 
 import bson
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, connection, models
 from django.utils.timezone import now
 from django_mongodb_backend.fields import EmbeddedModelArrayField, EmbeddedModelField, ObjectIdField
@@ -12,10 +14,23 @@ from pymongo.errors import PyMongoError
 
 from common.enums.interaction_id_codes import InteractionIdCodes
 from common.enums.virus_check_status import VirusCheckStatus
+from common.models.authority import Authority
+from common.models.interaction_customisation import Customisation
+from common.models.licence import Licence, LicenceInteraction
 from common.models.shared_models import PaymentAmount, SupportingDocumentDefinition
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+
+@dataclass
+class Application:
+    files: dict[str, SimpleUploadedFile]
+    email: str
+    authority: Authority
+    licence: Licence
+    customisation: Customisation
+    interaction: LicenceInteraction
+    are_supporting_documents_online: bool
 
 
 class SupportingDocument(EmbeddedModel):
@@ -109,7 +124,7 @@ class LicenceApplication(models.Model):
     """
 
     @staticmethod
-    def get_application_from_id(application_id):
+    def get_application_from_id(application_id: str) -> Application:
         try:
             application = LicenceApplication.objects.get(application_reference_number=application_id)
             application.clean_fields()
@@ -124,14 +139,14 @@ class LicenceApplication(models.Model):
 
     @staticmethod
     def create_new_licence_application(
-        application_submission,
+        application_submission: Application,
         application_document: SupportingDocument,
         supporting_documents: list[SupportingDocument],
         expected_processing_date: datetime.date,
         fee: int | None,
         application_status: ApplicationStatus,
         extracted_application_data: str = "",
-    ):
+    ) -> str:
         try:
             count = LicenceApplication._get_next_count()
             logger.info(
