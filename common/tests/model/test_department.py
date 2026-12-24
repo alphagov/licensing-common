@@ -1,9 +1,9 @@
 import pytest
-from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import DatabaseError
 
 from common.models.department import Department
-from common.tests.conftest import TEST_DEPARTMENT, TEST_OBJECT_ID
+from common.tests.conftest import TEST_OBJECT_ID
 
 
 @pytest.fixture
